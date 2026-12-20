@@ -1,2 +1,8 @@
-node_modules/
-android/
+dist/
+*.class
+*.jks
+*.keystore
+*.p12
+*.apk
+*.idsig
+*.env

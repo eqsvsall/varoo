@@ -1,0 +1,7 @@
+RANU • Danau Arunika
+Water normals from Three.js examples, textures/waternormals.jpg.
+Leaf and bark textures from @dgreenheck/ez-tree (MIT), Daniel Greenheck.
+Poly Haven CC0 textures
+https://polyhaven.com/a/rock_face_03
+https://polyhaven.com/a/rocky_terrain_02
+https://polyhaven.com/a/forrest_ground_01
