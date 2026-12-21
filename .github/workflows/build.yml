@@ -94,9 +94,11 @@ jobs:
 
       - name: Siapkan file rilis
         run: |
-          ls -la build/Android
+          find build -type f -name '*.apk' -exec ls -la {} \;
+          APK=$(find build -type f -name '*.apk' | head -n 1)
+          test -n "$APK" || { echo "::error::APK tidak ditemukan"; exit 1; }
           mkdir -p dist
-          cp build/Android/FrenixBoat.apk "dist/FrenixBoat-v${{ steps.ver.outputs.version }}.apk"
+          cp "$APK" "dist/FrenixBoat-v${{ steps.ver.outputs.version }}.apk"
           (cd dist && sha256sum *.apk | tee SHA256SUMS.txt)
           rm -rf signing
 

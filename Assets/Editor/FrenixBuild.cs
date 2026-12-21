@@ -50,9 +50,11 @@ public static class FrenixBuild
         {
             string version = Arg("frenixVersion") ?? "1.0.0";
             int vcode = int.TryParse(Arg("frenixCode"), out var c) ? c : 1;
-            string outDir = Arg("customBuildPath") ?? "Builds/Android";
-            Directory.CreateDirectory(outDir);
-            string apk = Path.Combine(outDir, "FrenixBoat.apk");
+            string outArg = Arg("customBuildPath") ?? "Builds/Android/FrenixBoat.apk";
+            // game-ci memberi path FILE (.../Android.apk); kalau folder, taruh FrenixBoat.apk di dalamnya.
+            string apk = outArg.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)
+                ? outArg : Path.Combine(outArg, "FrenixBoat.apk");
+            Directory.CreateDirectory(Path.GetDirectoryName(apk));
 
             GenerateAssets();
             ConfigurePlayer(version, vcode);
