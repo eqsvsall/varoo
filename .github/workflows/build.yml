@@ -44,9 +44,9 @@ jobs:
           KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           fail=0
-          for n in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+          for n in UNITY_EMAIL UNITY_PASSWORD; do
             if [ -z "${!n}" ]; then
-              echo "::error::Secret Unity kosong ($n). Lisensi Personal butuh ketiganya. Lihat docs/SETUP.md bagian 1."
+              echo "::error::Secret Unity kosong ($n). Lisensi Personal butuh email + password Unity. Lihat docs/SETUP.md bagian 1."
               fail=1
             fi
           done
@@ -80,7 +80,7 @@ jobs:
             Library-Android-
 
       - name: Build APK
-        uses: game-ci/unity-builder@v4
+        uses: game-ci/unity-builder@v6
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}

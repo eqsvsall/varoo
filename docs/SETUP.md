@@ -7,32 +7,27 @@ Tempat mengisi: repo → **Settings → Secrets and variables → Actions → Ne
 
 ---
 
-## 1. Lisensi Unity
+## 1. Lisensi Unity (bisa dari HP)
 
-Unity tidak bisa dibuild di server tanpa lisensi. Lisensi **Personal** gratis. Langkah di bawah mengikuti
-halaman resmi game-ci (<https://game.ci/docs/github/activation/>), yang bisa berubah, jadi cek ulang kalau gagal.
+Build butuh lisensi Unity **Personal** (gratis). Menurut catatan game-ci, Unity sudah mencabut aktivasi
+offline (`.ulf`) untuk Personal, jadi jalurnya sekarang: server build login sendiri memakai akun Unity-mu.
+Workflow ini memakai `game-ci/unity-builder@v6` dengan cara itu. Cukup dua secret:
 
-1. Pasang **Unity Hub** di PC/laptop dan login dengan akun Unity yang akan dipakai CI.
-2. Unity Hub → **Preferences → Licenses → Add → Get a free personal license**.
-3. Cari berkas `Unity_lic.ulf` (folder bisa tersembunyi):
-   - Windows: `C:\ProgramData\Unity\Unity_lic.ulf`
-   - macOS: `/Library/Application Support/Unity/Unity_lic.ulf`
-   - Linux: `~/.local/share/unity3d/Unity/Unity_lic.ulf`
+| Secret | Isi |
+|---|---|
+| `UNITY_EMAIL` | email akun Unity |
+| `UNITY_PASSWORD` | kata sandi akun Unity |
 
-   Catatan dari game-ci: kadang lisensi tampil di Hub tapi berkas `.ulf` tidak terbentuk. Kalau begitu, tanya di Discord GameCI.
-4. Buat tiga secret di repo:
+Syarat dan risiko (jujur, ini belum terbukti jalan untuk proyek ini):
+- Akun **tidak boleh pakai 2FA** dan idealnya akun khusus build. Login otomatis tidak bisa menjawab 2FA
+  atau verifikasi perangkat baru. Kalau Unity meminta verifikasi, build akan gagal di langkah "Build APK".
+- Unity tidak mendokumentasikan perintah aktivasi yang dipakai, jadi bisa berubah sewaktu-waktu.
+- Satu akun Personal = satu seat. Jangan buka Unity Hub dengan akun yang sama saat build jalan.
 
-   | Secret | Isi |
-   |---|---|
-   | `UNITY_LICENSE` | seluruh isi berkas `Unity_lic.ulf` |
-   | `UNITY_EMAIL` | email akun Unity |
-   | `UNITY_PASSWORD` | kata sandi akun Unity |
+Referensi: <https://game.ci/docs/github/activation/>, <https://github.com/game-ci/cli/pull/246>.
 
-5. Setelah menyalin `.ulf`, **sign out dari Unity Hub**. Itu cara Unity mengembalikan seat Personal,
-   supaya laptopmu tidak menahan lisensinya dan CI tidak diblokir.
-
-Tidak punya PC untuk Unity Hub? Build lokal (bagian 5) juga butuh Unity, jadi dua-duanya perlu satu
-komputer sekali saja untuk mengambil lisensi.
+Kalau cara ini ditolak Unity, jalur lama (butuh laptop/PC sekali): Unity Hub → Preferences → Licenses → Add →
+Get a free personal license, salin isi `Unity_lic.ulf` ke secret `UNITY_LICENSE`, lalu sign out dari Hub.
 
 ---
 
