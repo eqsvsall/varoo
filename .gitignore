@@ -1,8 +1,31 @@
-dist/
-*.class
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/Assets/Resources/Generated/
+/Assets/Resources/Generated.meta
+/Assets/Scenes/
+/Assets/Scenes.meta
+/Assets/Settings/
+/Assets/Settings.meta
+*.csproj
+*.sln
+*.pidb
+*.suo
+.vs/
+.idea/
+.vscode/
+# Signing: never commit keys
+signing/
 *.jks
 *.keystore
 *.p12
 *.apk
+*.aab
 *.idsig
 *.env
+dist/

@@ -1,0 +1,120 @@
+name: Build Frenix Boat (Android)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Hitung versi
+        id: ver
+        run: |
+          base=$(tr -d '\r\n ' < VERSION)
+          code=${{ github.run_number }}
+          echo "version=${base}.${code}" >> "$GITHUB_OUTPUT"
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+          echo "Versi ${base}.${code}, versionCode ${code}"
+
+      - name: Cek secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          fail=0
+          if [ -z "$UNITY_LICENSE" ] && { [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; }; then
+            echo "::error::Lisensi Unity belum diisi (UNITY_LICENSE, atau UNITY_EMAIL + UNITY_PASSWORD). Lihat docs/SETUP.md bagian 1."
+            fail=1
+          fi
+          for n in KS KS_PASS KS_ALIAS KS_KEYPASS; do
+            if [ -z "${!n}" ]; then
+              echo "::error::Secret keystore kosong ($n). Update tanpa uninstall butuh keystore tetap. Lihat docs/SETUP.md bagian 2."
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Siapkan keystore
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          mkdir -p signing
+          echo "$KS" | base64 -d > signing/frenix.keystore
+          jq -n --arg k "/github/workspace/signing/frenix.keystore" \
+                --arg sp "$KS_PASS" --arg a "$KS_ALIAS" --arg kp "$KS_KEYPASS" \
+                '{keystore:$k, storePass:$sp, alias:$a, keyPass:$kp}' > signing/signing.json
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Build APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildMethod: FrenixBuild.BuildAndroid
+          versioning: None
+          allowDirtyBuild: true
+          customParameters: -frenixVersion ${{ steps.ver.outputs.version }} -frenixCode ${{ steps.ver.outputs.code }} -frenixRequireSigning 1
+
+      - name: Siapkan file rilis
+        run: |
+          ls -la build/Android
+          mkdir -p dist
+          cp build/Android/FrenixBoat.apk "dist/FrenixBoat-v${{ steps.ver.outputs.version }}.apk"
+          (cd dist && sha256sum *.apk | tee SHA256SUMS.txt)
+          rm -rf signing
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrenixBoat-v${{ steps.ver.outputs.version }}
+          path: dist/*.apk
+
+      - name: Rilis di GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Frenix Boat v${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          make_latest: true
+          body: |
+            **Frenix Boat v${{ steps.ver.outputs.version }}** (versionCode ${{ steps.ver.outputs.code }})
+
+            Pasang APK di bawah. Kalau sudah punya Frenix Boat, langsung pasang saja: ini pembaruan, tidak perlu menghapus versi lama.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
