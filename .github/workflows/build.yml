@@ -44,10 +44,12 @@ jobs:
           KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           fail=0
-          if [ -z "$UNITY_LICENSE" ] && { [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; }; then
-            echo "::error::Lisensi Unity belum diisi (UNITY_LICENSE, atau UNITY_EMAIL + UNITY_PASSWORD). Lihat docs/SETUP.md bagian 1."
-            fail=1
-          fi
+          for n in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "${!n}" ]; then
+              echo "::error::Secret Unity kosong ($n). Lisensi Personal butuh ketiganya. Lihat docs/SETUP.md bagian 1."
+              fail=1
+            fi
+          done
           for n in KS KS_PASS KS_ALIAS KS_KEYPASS; do
             if [ -z "${!n}" ]; then
               echo "::error::Secret keystore kosong ($n). Update tanpa uninstall butuh keystore tetap. Lihat docs/SETUP.md bagian 2."
